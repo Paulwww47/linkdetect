@@ -33,6 +33,19 @@ public sealed class SettingsService
         Save();
     }
 
+    public void SaveImageMonitoringEnabled(bool enabled)
+    {
+        Current.ImageMonitoringEnabled = enabled;
+        Save();
+    }
+
+    public void SaveImageSettings(bool imageMonitoringEnabled, double thresholdPercent)
+    {
+        Current.ImageMonitoringEnabled = imageMonitoringEnabled;
+        Current.BackgroundCropThresholdPercent = BackgroundThreshold.Normalize(thresholdPercent);
+        Save();
+    }
+
     private void Save()
     {
         try

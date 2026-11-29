@@ -21,7 +21,7 @@
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="Grayscale"
         TextOptions.TextHintingMode="Fixed"
-        FocusManager.FocusedElement="{Binding ElementName=ThresholdSlider}">
+        FocusManager.FocusedElement="{Binding ElementName=ImageMonitoringCheckBox}">
     <ScrollViewer Style="{StaticResource SlimScrollViewerStyle}"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
@@ -34,17 +34,42 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <StackPanel Margin="0,0,0,20">
-                <TextBlock Text="图片裁剪"
-                           FontSize="22"
-                           FontWeight="Medium" />
-                <TextBlock Text="复制图片后，自动识别并去除多余背景。"
-                           Margin="0,6,0,0"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           TextWrapping="Wrap" />
-            </StackPanel>
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="图片裁剪"
+                               FontSize="22"
+                               FontWeight="Medium" />
+                    <TextBlock Text="复制图片后，自动识别并去除多余背景。"
+                               Margin="0,6,0,0"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="16,0,0,0">
+                    <TextBlock x:Name="ImageMonitoringStateText"
+                               Text="已开启"
+                               FontSize="13"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0" />
+                    <CheckBox x:Name="ImageMonitoringCheckBox"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              VerticalAlignment="Center"
+                              AutomationProperties.Name="监测图片"
+                              AutomationProperties.HelpText="开启后，复制图片时会自动识别并裁剪多余背景。"
+                              Checked="ImageMonitoringCheckBox_OnChanged"
+                              Unchecked="ImageMonitoringCheckBox_OnChanged" />
+                </StackPanel>
+            </Grid>
 
-            <Border Grid.Row="1"
+            <Border x:Name="ThresholdCard"
+                    Grid.Row="1"
                     Padding="20,16"
                     CornerRadius="16"
                     Background="{StaticResource SurfaceBrush}"
@@ -119,7 +144,7 @@
                 </StackPanel>
             </Border>
 
-            <StackPanel Grid.Row="2" Margin="0,16,0,0">
+            <StackPanel x:Name="PreviewSection" Grid.Row="2" Margin="0,16,0,0">
                 <Grid Margin="0,0,0,8">
                     <TextBlock Text="裁剪效果"
                                FontWeight="Medium" />

@@ -26,6 +26,7 @@ public partial class App : System.Windows.Application
     private DateTime _recentCopyTimestamp;
     private ImagePixelData? _processedImage;
     private double _backgroundThresholdPercent = BackgroundThreshold.DefaultPercent;
+    private bool _imageMonitoringEnabled = true;
     private bool _isPaused;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -41,20 +42,24 @@ public partial class App : System.Windows.Application
 
         _settingsService = new SettingsService();
         _backgroundThresholdPercent = _settingsService.Current.BackgroundCropThresholdPercent;
+        _imageMonitoringEnabled = _settingsService.Current.ImageMonitoringEnabled;
         _startupManager = new StartupManager();
         _tokenizer = new WordTokenizer();
         _floatingWindow = new FloatingLinkWindow(_settingsService, _tokenizer);
         _floatingWindow.CopyImageRequested += OnCopyImageRequested;
         _floatingWindow.CopyTextRequested += OnCopyTextRequested;
         _clipboardMonitor = new ClipboardMonitor(Dispatcher);
+        _clipboardMonitor.SetImageMonitoringEnabled(_imageMonitoringEnabled);
         _clipboardMonitor.ClipboardChanged += OnClipboardChanged;
 
         _trayIcon = new TrayIconService(
             Dispatcher,
             onTogglePause: TogglePause,
+            onToggleImageMonitoring: ToggleImageMonitoring,
             onToggleStartup: ToggleStartup,
             onOpenSettings: OpenSettings,
             onExit: ExitApplication,
+            imageMonitoringEnabled: _imageMonitoringEnabled,
             startupEnabled: _startupManager.IsEnabled);
 
         _clipboardMonitor.Start();
@@ -105,7 +110,7 @@ public partial class App : System.Windows.Application
             _floatingWindow.ShowText(text);
         }
 
-        if (e.HasImage && e.Image is not null)
+        if (_imageMonitoringEnabled && e.HasImage && e.Image is not null)
         {
             StartImageProcessing(e.Image);
         }
@@ -273,7 +278,7 @@ public partial class App : System.Windows.Application
     {
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_settingsService!, SaveBackgroundThreshold);
+            _settingsWindow = new SettingsWindow(_settingsService!, SaveSettings);
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         }
 
@@ -285,9 +290,36 @@ public partial class App : System.Windows.Application
         _settingsWindow.Activate();
     }
 
-    private void SaveBackgroundThreshold(double percent)
+    private void SaveSettings(bool imageMonitoringEnabled, double percent)
     {
         _backgroundThresholdPercent = BackgroundThreshold.Normalize(percent);
+        ApplyImageMonitoring(imageMonitoringEnabled, syncSettingsWindow: false);
+    }
+
+    private void ToggleImageMonitoring()
+    {
+        var next = !_imageMonitoringEnabled;
+        _settingsService?.SaveImageMonitoringEnabled(next);
+        ApplyImageMonitoring(next, syncSettingsWindow: true);
+    }
+
+    private void ApplyImageMonitoring(bool enabled, bool syncSettingsWindow)
+    {
+        _imageMonitoringEnabled = enabled;
+        _clipboardMonitor?.SetImageMonitoringEnabled(enabled);
+        _trayIcon?.SetImageMonitoringEnabled(enabled);
+
+        if (!enabled)
+        {
+            CancelImageProcessing();
+            _processedImage = null;
+            _floatingWindow?.HideImage();
+        }
+
+        if (syncSettingsWindow)
+        {
+            _settingsWindow?.SyncImageMonitoring(enabled);
+        }
     }
 
     private void TogglePause()

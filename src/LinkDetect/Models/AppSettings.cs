@@ -9,4 +9,6 @@ public sealed class AppSettings
     public double? WindowTop { get; set; }
 
     public double BackgroundCropThresholdPercent { get; set; } = BackgroundThreshold.DefaultPercent;
+
+    public bool ImageMonitoringEnabled { get; set; } = true;
 }

@@ -41,6 +41,7 @@ public sealed class ClipboardMonitor : IDisposable
     private uint _lastSequenceNumber;
     private bool _suppressNextUpdate;
     private bool _enabled = true;
+    private volatile bool _imageMonitoringEnabled = true;
     private bool _disposed;
 
     public ClipboardMonitor(Dispatcher dispatcher)
@@ -96,6 +97,11 @@ public sealed class ClipboardMonitor : IDisposable
             _suppressNextUpdate = false;
             _lastSequenceNumber = GetClipboardSequenceNumber();
         }
+    }
+
+    public void SetImageMonitoringEnabled(bool enabled)
+    {
+        _imageMonitoringEnabled = enabled;
     }
 
     public void SuppressNextClipboardUpdate()
@@ -185,10 +191,14 @@ public sealed class ClipboardMonitor : IDisposable
 
                 // ClipboardImageReader repairs DIBs whose fourth byte is undefined but was written
                 // as zero (Telegram, WeChat, ...); otherwise the image decodes fully transparent.
-                var image = ClipboardImageReader.Read();
-                if (image is null && System.Windows.Clipboard.ContainsFileDropList())
+                BitmapSource? image = null;
+                if (_imageMonitoringEnabled)
                 {
-                    image = TryLoadFirstImageFile();
+                    image = ClipboardImageReader.Read();
+                    if (image is null && System.Windows.Clipboard.ContainsFileDropList())
+                    {
+                        image = TryLoadFirstImageFile();
+                    }
                 }
 
                 var imageMs = sw.ElapsedMilliseconds - textMs;
